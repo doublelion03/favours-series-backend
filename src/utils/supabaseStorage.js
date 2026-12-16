@@ -48,10 +48,22 @@ const deleteStorageImages = async (imageUrls) => {
     }
   );
 
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Supabase image deletion failed: ${error}`);
-  }
-};
+ if (!response.ok) {
+  const error = await response.text();
+
+  console.error('Supabase Storage deletion details:', {
+    status: response.status,
+    statusText: response.statusText,
+    error: error || 'No response body returned',
+    bucket: SUPABASE_BUCKET,
+    paths,
+  });
+
+  throw new Error(
+    `Supabase image deletion failed (${response.status}): ${
+      error || response.statusText
+    }`
+  );
+}
 
 module.exports = { deleteStorageImages };
