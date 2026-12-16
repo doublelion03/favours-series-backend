@@ -4,7 +4,6 @@
 
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
 const config = require('./config');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -27,8 +26,6 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Serve uploaded images (local storage)
-app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // ----- Routes -----
 app.get('/', (req, res) => {
