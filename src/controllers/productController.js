@@ -319,5 +319,6 @@ module.exports = {
   createProduct,
   updateProduct,
   deleteProduct,
+  deleteProductImage,
   uploadProductImage,
 };
