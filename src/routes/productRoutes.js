@@ -15,6 +15,7 @@ const {
   updateProduct,
   deleteProduct,
   uploadProductImage,
+  deleteProductImage
 } = require('../controllers/productController');
 
 // Public
