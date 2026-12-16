@@ -4,9 +4,45 @@
  */
 
 const prisma = require('../utils/prisma');
-const { deleteStorageImages } = require('../utils/supabaseStorage');
 const slugify = require('slugify');
 const supabase = require('../utils/supabase');
+
+
+
+const deleteStorageImages = async (imageUrls) => {
+  const bucket = process.env.SUPABASE_BUCKET;
+
+  if (!bucket) {
+    throw new Error('SUPABASE_BUCKET is not configured.');
+  }
+
+  const paths = imageUrls.map((imageUrl) => {
+    const url = new URL(imageUrl);
+    const prefix = `/storage/v1/object/public/${bucket}/`;
+
+    if (!url.pathname.startsWith(prefix)) {
+      throw new Error(`Unsupported Supabase image URL: ${imageUrl}`);
+    }
+
+    return decodeURIComponent(url.pathname.slice(prefix.length));
+  });
+
+  const uniquePaths = [...new Set(paths)];
+
+  if (uniquePaths.length === 0) return;
+
+  const { data, error } = await supabase.storage
+    .from(bucket)
+    .remove(uniquePaths);
+
+  if (error) {
+    throw new Error(`Supabase Storage deletion failed: ${error.message}`);
+  }
+
+  return data;
+};
+
+
 
 /**
  * GET /api/products
