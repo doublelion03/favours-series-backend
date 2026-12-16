@@ -5,6 +5,7 @@
 
 const prisma = require('../utils/prisma');
 const slugify = require('slugify');
+const supabase = require('../utils/supabase');
 
 /**
  * GET /api/products
@@ -188,24 +189,59 @@ const deleteProduct = async (req, res, next) => {
  * POST /api/products/:id/images  (Admin)
  * Field name must be "image"
  */
+
 const uploadProductImage = async (req, res, next) => {
   try {
     const { id } = req.params;
 
     if (!req.file) {
-      return res.status(400).json({ message: 'No image file provided.' });
+      return res.status(400).json({
+        message: 'No image file provided.',
+      });
     }
 
-    const product = await prisma.product.findUnique({ where: { id } });
+    const product = await prisma.product.findUnique({
+      where: { id },
+    });
+
     if (!product) {
-      return res.status(404).json({ message: 'Product not found.' });
+      return res.status(404).json({
+        message: 'Product not found.',
+      });
     }
 
-    const existingCount = await prisma.productImage.count({ where: { productId: id } });
+    const existingCount = await prisma.productImage.count({
+      where: { productId: id },
+    });
+
+    const ext = require('path')
+      .extname(req.file.originalname)
+      .toLowerCase();
+
+    const filename = `${Date.now()}-${require('crypto')
+      .randomBytes(8)
+      .toString('hex')}${ext}`;
+
+    const filePath = `products/${id}/${filename}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(process.env.SUPABASE_BUCKET || 'product-images')
+      .upload(filePath, req.file.buffer, {
+        contentType: req.file.mimetype,
+        upsert: false,
+      });
+
+    if (uploadError) {
+      throw uploadError;
+    }
+
+    const { data: publicUrlData } = supabase.storage
+      .from(process.env.SUPABASE_BUCKET || 'product-images')
+      .getPublicUrl(filePath);
 
     const image = await prisma.productImage.create({
       data: {
-        url: `/uploads/${req.file.filename}`,
+        url: publicUrlData.publicUrl,
         altText: product.name,
         isPrimary: existingCount === 0,
         productId: id,
