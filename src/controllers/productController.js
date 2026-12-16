@@ -321,4 +321,4 @@ module.exports = {
   deleteProduct,
   deleteProductImage,
   uploadProductImage,
-}; = require('../controllers/productController');
+};
