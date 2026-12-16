@@ -4,6 +4,7 @@
  */
 
 const prisma = require('../utils/prisma');
+const { deleteStorageImages } = require('../utils/supabaseStorage');
 const slugify = require('slugify');
 const supabase = require('../utils/supabase');
 
@@ -176,14 +177,72 @@ const updateProduct = async (req, res, next) => {
 /**
  * DELETE /api/products/:id  (Admin)
  */
+
 const deleteProduct = async (req, res, next) => {
   try {
-    await prisma.product.delete({ where: { id: req.params.id } });
-    res.json({ message: 'Product deleted.' });
+    const product = await prisma.product.findUnique({
+      where: { id: req.params.id },
+      include: { images: true },
+    });
+
+    if (!product) {
+      return res.status(404).json({
+        message: 'Product not found.',
+      });
+    }
+
+    // Remove the product's actual image files from Supabase first.
+    await deleteStorageImages(
+      product.images.map((image) => image.url)
+    );
+
+    // Then delete the product from PostgreSQL.
+    // Related ProductImage and ProductVariant records cascade.
+    await prisma.product.delete({
+      where: { id: req.params.id },
+    });
+
+    return res.json({
+      message: 'Product and its images deleted successfully.',
+    });
   } catch (error) {
     next(error);
   }
 };
+
+
+
+const deleteProductImage = async (req, res, next) => {
+  try {
+    const image = await prisma.productImage.findFirst({
+      where: {
+        id: req.params.imageId,
+        productId: req.params.id,
+      },
+    });
+
+    if (!image) {
+      return res.status(404).json({
+        message: 'Product image not found.',
+      });
+    }
+
+    // Delete the actual file from Supabase.
+    await deleteStorageImages([image.url]);
+
+    // Then remove its database record.
+    await prisma.productImage.delete({
+      where: { id: image.id },
+    });
+
+    return res.json({
+      message: 'Product image deleted successfully.',
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 
 /**
  * POST /api/products/:id/images  (Admin)
