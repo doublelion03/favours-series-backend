@@ -25,6 +25,12 @@ router.get('/:slug', getProductBySlug);
 router.post('/', protect, adminOnly, createProduct);
 router.put('/:id', protect, adminOnly, updateProduct);
 router.delete('/:id', protect, adminOnly, deleteProduct);
+router.delete(
+  '/:id/images/:imageId',
+  protect,
+  adminOnly,
+  deleteProductImage
+);
 
 // Image upload
 router.post('/:id/images', protect, adminOnly, upload.single('image'), uploadProductImage);
